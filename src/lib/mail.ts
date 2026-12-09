@@ -20,7 +20,7 @@ export async function sendMail({ to, subject, text }: MailOptions) {
   try {
     await transport.verify();
   } catch (error) {
-    console.error("Failed to verify transport:", error);
+    console.error("Failed to verify transport:", errorClass(error));
     throw new Error("Failed to verify transport");
   }
 
@@ -32,7 +32,17 @@ export async function sendMail({ to, subject, text }: MailOptions) {
       text,
     });
   } catch (error) {
-    console.error("Failed to send mail:", error);
+    console.error("Failed to send mail:", errorClass(error));
     throw new Error("Failed to send mail");
   }
+}
+
+/**
+ * What may reach the log: the error's class and nodemailer's code (EAUTH, ECONNECTION...).
+ * The full error object can carry the SMTP server's reply, addresses or the message itself.
+ */
+function errorClass(error: unknown): string {
+  if (!(error instanceof Error)) return typeof error;
+  const code = (error as { code?: unknown }).code;
+  return typeof code === 'string' ? `${error.name} ${code}` : error.name;
 }
